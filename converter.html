@@ -37,7 +37,7 @@
         <li><strong>Enter your details.</strong> Paste the converted server URL, username and password, or select M3U URL and paste the original/generated playlist link. Use any playlist name you prefer.</li>
         <li><strong>Save and load.</strong> Wait for the player to load your subscription. If the playlist does not load or has expired, contact your provider.</li>
       </ol>
-      <div class="guide-links"><a class="guide-link" href="https://orbitiptv.github.io/Installation-Guide/" target="_blank" rel="noopener noreferrer">Full Installation Guide</a><a class="guide-link" href="/lionottplus/#lion-players">Lion OTT player downloads</a><a class="guide-link" href="https://rivoplayer.com/" target="_blank" rel="noopener noreferrer">Rivo Player</a></div>
+      <div class="guide-links"><a class="guide-link" href="/lionottplus/#lion-players">Player Installation</a><a class="guide-link" href="https://rivoplayer.com/" target="_blank" rel="noopener noreferrer">Rivo Player</a></div>
     </section>
     <section class="below"><article><h2>How it works</h2><p>The converter reads the server, username, and password from a compatible playlist URL, or builds a playlist URL from those details. You can copy the result into your IPTV player.</p></article><article><h2>Keep your credentials safe</h2><p>Only use trusted devices and apps. Your provider may use a different URL format; this tool supports common <code>get.php</code> M3U links and Xtream credentials.</p></article></section>
   </main>
@@ -48,7 +48,7 @@
     let current=0,link='',report='',expiryTimer=null,activeExpiry=null;document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',clearState));function clearState(){current++;link=report='';activeExpiry=null;clearInterval(expiryTimer);expiryTimer=null;$('output').textContent=$('validity').textContent=$('validitySource').textContent='';$('remaining').textContent='Checking…';$('validityPanel').dataset.state='unknown';$('error').classList.remove('show');$('result').classList.remove('show')}
     function showResult(title,text){$('resultTitle').textContent=title;$('output').textContent=text;$('result').classList.add('show');$('result').scrollIntoView({behavior:'smooth',block:'nearest'})}
     document.querySelectorAll('.tab').forEach(tab=>tab.addEventListener('click',()=>{mode=tab.dataset.mode;document.querySelectorAll('.tab').forEach(t=>{const on=t===tab;t.classList.toggle('active',on);t.setAttribute('aria-selected',on)});$('m3uForm').hidden=mode!=='m3u';$('xtreamForm').hidden=mode!=='xtream';clearState()}));
-    const GUIDE_URL='https://orbitiptv.github.io/Installation-Guide/';
+    const GUIDE_URL=new URL('/lionottplus/#lion-players',location.origin).href;
     function buildAccountReport({server,username,password,name,original,format='m3u_plus',output='ts'}){
       const base=server.replace(/\/+$/,'');const playlist=new URL(base+'/get.php');
       playlist.searchParams.set('username',username);playlist.searchParams.set('password',password);playlist.searchParams.set('output',output);playlist.searchParams.set('type',format);
@@ -92,11 +92,9 @@
       const hour=date.getHours();
       return day+' '+pad(hour%12||12)+':'+pad(date.getMinutes())+':'+pad(date.getSeconds())+' '+(hour>=12?'PM':'AM');
     }
-    function renderReport(created,expiry,pending=false){
-      const out=$('output');out.textContent=report+'\n\n';
+    function renderReport(){
+      const out=$('output');out.textContent=report+'\n\nPlayer Installation: ';
       const guide=document.createElement('a');guide.href=GUIDE_URL;guide.target='_blank';guide.rel='noopener noreferrer';guide.textContent=GUIDE_URL;out.append(guide);
-      const value=v=>v?formatAccountDate(v):pending?'Checking…':'Not available';
-      out.append(document.createTextNode('\nCreated At: '+value(created)+'\nExpires At: '+value(expiry)));
     }
     async function lookupProviderExpiry(server,username,password){
       const api=new URL(server.replace(/\/+$/,'')+'/player_api.php');
@@ -135,14 +133,14 @@
     }
     async function checkProviderExpiry(server,username,password,known,created=null){
       const id=current;report=$('output').textContent;const hasLogin=Boolean(username&&password);
-      renderReport(created,known,hasLogin);
+      renderReport();
       displayExpiry(known,known?'From the M3U link · not yet verified by provider':'Contacting your provider…','Checking…');
       if(!hasLogin){if(known)displayExpiry(known,'From the M3U link · not verified by provider');else displayExpiry(null,'This link does not include an expiry or Xtream credentials.');return}
       let details=null;
       try{details=await lookupProviderExpiry(server,username,password)}catch{}
       if(id!==current)return;
       const expiry=details?.expiry||known;
-      renderReport(details?.created||created,expiry);
+      renderReport();
       if(details?.expiry)displayExpiry(expiry,'Confirmed by your provider');
       else if(known)displayExpiry(known,'From the M3U link · provider could not confirm');
       else displayExpiry(null,'Your provider did not return an expiry or blocked the browser request. Check directly with your provider.');
